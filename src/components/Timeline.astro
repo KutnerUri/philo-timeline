@@ -620,6 +620,7 @@ const data = {
         --timeline-max: 54rem;
         --mini-share: .0213;
         --mini-w: round(calc(min(100%, var(--timeline-max)) * var(--mini-share)), 1px);
+        --mini-gap: 12px; /* between the minimap and the year labels; none on phones */
       }
       html[lang="he"] {
         --font-sans: "Assistant", system-ui, sans-serif;
@@ -653,7 +654,7 @@ const data = {
         --branch-w: calc(100% * var(--branch-share));
         --leader-w: 3.44%;
         --school-w: 14.59%;
-        --graph-start: calc(var(--mini-w) + var(--tick-w));
+        --graph-start: calc(var(--mini-w) + var(--mini-gap) + var(--tick-w));
         --svg-w: calc(var(--branch-w) + var(--leader-w) + var(--school-w));
         --rail-w: calc(var(--graph-start) + var(--svg-w));
         --dot-depth: 7px;
@@ -662,7 +663,7 @@ const data = {
 
       .tick, .era { position: absolute; inset-inline: 0; height: 0; pointer-events: none; }
       .tick { border-top: 1px solid color-mix(in oklch, var(--fg) 6%, var(--bg)); }
-      :is(.tick, .era) span { position: absolute; inset-inline-start: var(--mini-w); background: var(--bg);
+      :is(.tick, .era) span { position: absolute; inset-inline-start: calc(var(--mini-w) + var(--mini-gap)); background: var(--bg);
         padding-inline: 4px; white-space: nowrap; }
       .tick span { top: 0; transform: translateY(-50%); font: 11px var(--font-sans); color: var(--muted); }
       .era { z-index: 1; /* above the graph lines, below the year labels and panels */ }
@@ -706,14 +707,14 @@ const data = {
       /* Compare colours, one per selected person (slot order). */
       .s0 { --c: #2f5d8a; } .s1 { --c: #b5562c; } .s2 { --c: #3f7d4e; } .s3 { --c: #7a4a8c; } .s4 { --c: #b08a1e; }
 
-      .row { position: absolute; inset-inline: var(--rail-w) 0; cursor: pointer; }
+      .row { position: absolute; inset-inline: var(--rail-w) 0; padding-inline-start: 5px; cursor: pointer; } /* the dot hangs in the gap */
       /* The row's hover area reaches back across the graph, along its leader line. */
       .row::before { content: ''; position: absolute; inset-block: 0; inset-inline: calc(var(--graph-start) - var(--rail-w)) 100%; }
       .dot { --dot-size: 10px; position: absolute; inset-inline-start: calc(-1 * var(--dot-depth) - var(--dot-size) / 2);
         top: calc(12px - var(--dot-size) / 2); width: var(--dot-size); height: var(--dot-size); border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); }
       .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      /* The name on one line, cut off with … when too long. */
-      .l1 { display: flex; align-items: center; white-space: nowrap; }
+      /* The name on one line, cut off with … when too long; 24px tall, so it centres on the dot at 12px. */
+      .l1 { display: flex; align-items: center; height: 24px; white-space: nowrap; }
       .l1 b { font-size: 16px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       /* Three tiers: grand (Socrates, Plato, Aristotle) larger, main figures as is, everyone else at 0.85 in regular weight. */
       .row.grand .l1 b { font-size: 18px; }
@@ -797,7 +798,7 @@ const data = {
       #view { position: absolute; inset-inline: -1px; border: 1.5px solid var(--accent); background: color-mix(in oklch, var(--accent) 8%, transparent); border-radius: 3px; pointer-events: none; }
       @media (max-width: 700px) {
         /* Phones keep the φ shares: minimap φ⁻⁶ + years φ⁻⁵ = φ⁻⁴, graph φ⁻³, names from φ⁻². */
-        :root { --mini-share: .0557; }
+        :root { --mini-share: .0557; --mini-gap: 0px; }
         #mini { top: 8px; bottom: 8px; }
         #tl {
           --tick-w: round(9.02%, 1px);
