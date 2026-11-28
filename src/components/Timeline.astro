@@ -161,7 +161,7 @@ const data = {
         <g id="branch" transform={L.dir === 'rtl' ? `translate(${SVG_W} 0) scale(-1 1)` : undefined}>
           {/* Layers: graph lines, then the highlight's lines, then leader lines, then dots. */}
           <g>
-            {branches.map((b) => <path class="branch" d={b.d} />)}
+            {branches.map((b) => <path class:list={['branch', b.tradition && 'trad']} d={b.d} />)}
             {merges.map((m) => <path class="merge" d={m.d} />)}
           </g>
           <g>
@@ -420,7 +420,8 @@ const data = {
             continue;
           }
           if (one) {
-            const relation = school ? (one.members.includes(q) ? 'member' : 'none') : relationOf(ids[0], q);
+            // A focused school's founder's teacher, where its line forked off, looks like a teacher.
+            const relation = school ? (one.members.includes(q) ? 'member' : q === one.forkedFrom ? 'teacher' : 'none') : relationOf(ids[0], q);
             const input = { relation, lifespan: lifespanOf(span, q), state };
             setLook(bLeaders[q], 'leader', leaderProfile(input));
             setLook(bDots[q], 'bd', dotProfile(input));
@@ -594,7 +595,7 @@ const data = {
         --font-sans: system-ui, sans-serif;
         --timeline-max: 54rem;
         --mini-share: .0213;
-        --mini-w: calc(min(100%, var(--timeline-max)) * var(--mini-share));
+        --mini-w: round(calc(min(100%, var(--timeline-max)) * var(--mini-share)), 1px);
       }
       html[lang="he"] {
         --font-sans: "Assistant", system-ui, sans-serif;
@@ -624,7 +625,7 @@ const data = {
 
       #tl {
         --tick-w: 9.02%;
-        --branch-share: .0902;
+        --branch-share: .1459;
         --branch-w: calc(100% * var(--branch-share));
         --leader-w: 3.44%;
         --school-w: 14.59%;
@@ -661,7 +662,10 @@ const data = {
 
       /* Branch view graph lines: neutral low, influences neutral weak (dashed); both drop to faint
          while someone is highlighted. Leaders and dots get their looks from the profile functions. */
-      #branch .branch { stroke: color-mix(in oklch, var(--fg) var(--w-low), var(--bg)); stroke-width: 2; }
+      /* The great traditions are pillars: a wider line than the other schools. */
+      #tl { --branch-stroke: 2px; --trad-stroke: 5px; }
+      #branch .branch { stroke: color-mix(in oklch, var(--fg) var(--w-low), var(--bg)); stroke-width: var(--branch-stroke); }
+      #branch .branch.trad { stroke-width: var(--trad-stroke); stroke-linecap: round; }
       #branch .merge { stroke: color-mix(in oklch, var(--fg) var(--w-weak), var(--bg)); stroke-width: 1.2; stroke-dasharray: 4 3; }
       .focusing #branch :is(.branch, .merge) { stroke: color-mix(in oklch, var(--fg) var(--w-faint), var(--bg)); }
       #branch .leader { stroke: var(--tone); stroke-width: 1; }
@@ -768,13 +772,15 @@ const data = {
       .mdot.on { background: var(--c, var(--accent)); width: 7px; height: 7px; margin-block-start: -3.5px; margin-inline-start: -3.5px; z-index: 1; }
       #view { position: absolute; inset-inline: -1px; border: 1.5px solid var(--accent); background: color-mix(in oklch, var(--accent) 8%, transparent); border-radius: 3px; pointer-events: none; }
       @media (max-width: 700px) {
-        :root { --mini-w: 24px; }
+        /* Phones keep the φ shares: minimap φ⁻⁶ + years φ⁻⁵ = φ⁻⁴, graph φ⁻³, names from φ⁻². */
+        :root { --mini-share: .0557; }
         #mini { top: 8px; bottom: 8px; }
         #tl {
-          --tick-w: 52px;
-          --rail-w: 38.20%;
+          --tick-w: round(9.02%, 1px);
+          --rail-w: round(38.20%, 1px);
           --svg-w: calc(var(--rail-w) - var(--graph-start));
           --mobile-branch-share: .618;
+          --trad-stroke: 3px; /* the columns are closer together here */
           --branch-w: calc(var(--svg-w) * var(--mobile-branch-share));
         }
         .school-tags { display: none; }
@@ -783,7 +789,7 @@ const data = {
         header { padding: 52px 14px 22px; padding-inline-start: calc(var(--mini-w) + 14px); } /* clear of the floating Select button */
         h1 { font-size: 34px; }
         .subtitle { font-size: 15px; }
-        .tick span { font-size: 9.5px; }
+        .tick span { font-size: 9.5px; white-space: normal; width: min-content; line-height: 1.15; word-break: keep-all; } /* the era on a second line: 400 / BCE */
         .era span { font-size: 9.5px; }
         .note { font-size: 11px; }
         #panel { inset-inline: calc(var(--mini-w) + 8px) 8px; bottom: 8px; width: auto; max-height: 45vh; }

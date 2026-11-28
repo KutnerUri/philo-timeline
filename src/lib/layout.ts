@@ -158,7 +158,7 @@ export const BRANCH_END = BR_X0 + branchCols * BR_GAP;
 const branchOf = (p: Person) => branchMap.get(laneOfPerson(p))!;
 const segment = (b: Branch, from: number, to: number) => (to > from ? `M${brX(b)},${from}V${to}` : '');
 
-export const branches = allBranches.map((b) => ({ id: b.id, d: b.forkD + segment(b, b.lineTop, b.bottom) }));
+export const branches = allBranches.map((b) => ({ id: b.id, d: b.forkD + segment(b, b.lineTop, b.bottom), tradition: !!traditionOf(b) }));
 // School tags, like branch names in a git graph, in one column just before the names: each on
 // its founder's row, where the founder's leader line runs through it. Rows never overlap,
 // so neither do the tags.
@@ -189,6 +189,15 @@ export const schoolHL = Object.fromEntries(allBranches.filter((b) => !b.solo).ma
     path: b.forkD + segment(b, b.lineTop, b.bottom),
     after: kin.map((c) => c.forkD + segment(c, c.lineTop, c.bottom)).join(''),
     kin: kin.map((c) => c.id),
+    // Where it forked from: the parent's line from the founder's teacher down to the fork,
+    // so the fork visibly joins someone (the Academy from Plato, for the Lyceum).
+    ...(() => {
+      const p = b.parent ? branchMap.get(b.parent) : undefined;
+      if (!p || !b.forkD || b.forkY === null) return { along: '', forkedFrom: null };
+      const teacher = byId.get(b.members[0].studentOf?.[0] ?? '');
+      const onParent = teacher && laneOfPerson(teacher) === p.id;
+      return { along: segment(p, onParent ? anchorY(teacher) : p.lineTop, b.forkY), forkedFrom: onParent ? teacher.id : null };
+    })(),
     // The other schools' spans, as a fainter band.
     kinLife: kin.map((c) => { const k = schoolSpan(c); return `M${brX(c)},${yOf(k.start)}V${yOf(k.end)}`; }).join(''),
     life: `M${x},${yOf(start)}V${yOf(end)}`,

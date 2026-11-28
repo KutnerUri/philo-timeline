@@ -13,7 +13,7 @@ export default {
     listName: 'ギリシアの哲学者(時代順)',
     language: '言語',
     overview: '年表の全体図',
-    bce: '紀元前{n}年',
+    bce: '紀元前\u200b{n}年',
     ce: '{n}年',
     spanBce: '紀元前{a}〜{b}年頃',
     spanCe: '{a}〜{b}年頃',
