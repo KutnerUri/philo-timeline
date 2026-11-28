@@ -289,6 +289,9 @@ const data = {
         if (school) showSchool(school);
         else showPanel(selected.length === 1 && !selectMode ? selected[0] : null);
         allBtn.textContent = selected.length === allIds.length ? data.ui.deselectAll : data.ui.selectAll;
+        // The address names what is open, so it can be shared: #plato, or #school:academy.
+        const hash = school ? `#school:${school}` : selected.length === 1 ? `#${selected[0]}` : '';
+        if (hash !== location.hash) history.replaceState(null, '', hash || location.pathname + location.search);
       }
 
       // One person's rows: theirs, anyone alive at the same time (drawBranches marks the
@@ -519,9 +522,7 @@ const data = {
           school = school === tag.dataset.school ? null : tag.dataset.school;
           return render();
         }
-        // A person's whole line counts: their row (which reaches back across the graph) and
-        // the tags on it, so a passing tag stays up long enough to click.
-        const id = e.target.closest('.row')?.dataset.id ?? e.target.closest('.btag, .ptag')?.dataset.for ?? null;
+        const id = e.target.closest('.row')?.dataset.id ?? null;
         const multi = e.shiftKey || selectMode;
         if (!id && multi) return; // a stray tap shouldn't wipe a comparison
         if (e.shiftKey) getSelection()?.removeAllRanges();
@@ -532,11 +533,19 @@ const data = {
         const a = e.target.closest('a[href^="#"]'); // people and schools; outside links open normally
         if (!a) return;
         e.preventDefault();
-        const id = a.getAttribute('href').slice(1);
-        if (id.startsWith('school:')) { selected = []; school = id.slice(7); return render(); }
-        rows[id].scrollIntoView({ behavior: 'smooth', block: 'center' });
-        school = null; selected = [id]; render();
+        openHash(a.getAttribute('href'), 'smooth');
       });
+      // Open a person (#plato) or a school (#school:academy), scrolled into view.
+      function openHash(hash, behavior = 'auto') {
+        const id = decodeURIComponent(hash.slice(1));
+        const sid = id.startsWith('school:') ? id.slice(7) : null;
+        if (sid ? !data.schools[sid] : !rows[id]) return;
+        const row = rows[sid ? data.schools[sid].home : id];
+        row?.scrollIntoView({ behavior, block: 'center' });
+        if (sid) { selected = []; school = sid; } else { school = null; selected = [id]; }
+        render();
+      }
+      addEventListener('hashchange', () => openHash(location.hash));
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         if (selectMode) setSelectMode(false);
@@ -582,6 +591,9 @@ const data = {
       mini.addEventListener('pointermove', (e) => dragging && jumpTo(e));
       mini.addEventListener('pointerup', () => (dragging = false));
       mini.addEventListener('pointercancel', () => (dragging = false));
+
+      // A shared link: once loaded, after the browser's own jump to the row, centre it and open it.
+      if (location.hash) addEventListener('load', () => openHash(location.hash), { once: true });
     </script>
 
     <style is:global>
