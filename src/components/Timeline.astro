@@ -153,6 +153,7 @@ const data = {
             {merges.map((m) => <path class="merge" d={m.d} />)}
           </g>
           <g>
+            <path id="bh-kinLife" class="gl life p-weak a-lifespan" />
             <path id="bh-life" class="gl life p-low a-lifespan" />
             <path id="bh-after" class="gl after p-normal a-accent" />
             <path id="bh-along" class="gl along p-high a-accent" />
@@ -308,7 +309,7 @@ const data = {
       // Highlight. Everyone gets a relation to the selected person (worked out at build time)
       // and a lifespan relative to theirs; the profile functions below turn those into a
       // priority and an accent per part. The colours live in the styles.
-      const bLine = Object.fromEntries(['life', 'after', 'along', 'influence', 'path'].map((k) => [k, document.getElementById(`bh-${k}`)]));
+      const bLine = Object.fromEntries(['kinLife', 'life', 'after', 'along', 'influence', 'path'].map((k) => [k, document.getElementById(`bh-${k}`)]));
       const bSlotLines = [...document.querySelectorAll('#branch [data-slot]')];
       const bLeaders = Object.fromEntries([...document.querySelectorAll('#branch .leader')].map((e) => [e.dataset.id, e]));
       const bDots = Object.fromEntries([...document.querySelectorAll('#branch .bd')].map((e) => [e.dataset.id, e]));

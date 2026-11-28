@@ -172,12 +172,15 @@ export const schoolTags = allBranches.filter((b) => !b.solo).map((b) => ({
   y: dotY(b.members[0].id),
 }));
 
-// School focus: the school's whole line, the rest of its tradition, and its span from its founding (or its first member's
+// School focus: the school's whole line, the rest of its tradition (line and spans), and its span from its founding (or its first member's
 // active year, for later labels) to its last member's death, on its own branch.
-export const schoolHL = Object.fromEntries(allBranches.filter((b) => !b.solo).map((b) => {
+const schoolSpan = (b: Branch) => {
   const s = schools[b.id as SchoolId];
   const start = 'founded' in s ? s.founded : Math.min(...b.members.map(anchorOf));
-  const end = Math.max(...b.members.map((m) => m.died));
+  return { start, end: Math.max(...b.members.map((m) => m.died)) };
+};
+export const schoolHL = Object.fromEntries(allBranches.filter((b) => !b.solo).map((b) => {
+  const { start, end } = schoolSpan(b);
   const x = brX(b);
   // The rest of its tradition, before and after it, drawn more lightly (the Academy → Neoplatonism).
   const t = traditionOf(b);
@@ -186,6 +189,8 @@ export const schoolHL = Object.fromEntries(allBranches.filter((b) => !b.solo).ma
     path: b.forkD + segment(b, b.lineTop, b.bottom),
     after: kin.map((c) => c.forkD + segment(c, c.lineTop, c.bottom)).join(''),
     kin: kin.map((c) => c.id),
+    // The other schools' spans, as a fainter band.
+    kinLife: kin.map((c) => { const k = schoolSpan(c); return `M${brX(c)},${yOf(k.start)}V${yOf(k.end)}`; }).join(''),
     life: `M${x},${yOf(start)}V${yOf(end)}`,
     xf: x / BRANCH_END, y1: yOf(start), y2: yOf(end), start, end,
     members: b.members.map((m) => m.id),
