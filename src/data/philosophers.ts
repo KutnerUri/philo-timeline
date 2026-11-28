@@ -8,12 +8,14 @@ export type School = {
   /** Person who founded it. Omit for later labels/movements with no founder. */
   founder?: string;
   founded?: number;
-  /** The great tradition it belongs to: its schools share one line, one after another. */
+  /** A great tradition this school starts. Later schools join it by `continues`. */
   tradition?: TraditionId;
+  /** The earlier school this one carries on (Neoplatonism continues the Middle Platonists). */
+  continues?: string;
 };
 
-// The six great traditions of ancient philosophy. Each is one or more schools in a row
-// (the Academy, then the Middle Platonists, then Neoplatonism), drawn as one line.
+// The six great traditions of ancient philosophy. Each is a school and the schools that
+// continue it (the Academy, then the Middle Platonists, then Neoplatonism), drawn as one line.
 export const traditions = {
   platonism: { name: 'Platonism' },
   peripatetic: { name: 'Peripatetics' },
@@ -40,11 +42,27 @@ export const schools = {
   pyrrhonist: { name: 'Pyrrhonists', philosophy: 'Pyrrhonian skepticism', note: 'Suspend judgement: every argument can be met by an equal one against it, and withholding belief brings peace of mind (ataraxia).', founder: 'pyrrho', founded: -320, tradition: 'pyrrhonism' },
   garden: { name: 'The Garden', philosophy: 'Epicureanism', note: 'Epicurus\' community in his garden in Athens. The goal of life is pleasure, understood as freedom from pain and fear; neither the gods nor death should be feared.', founder: 'epicurus', founded: -306, tradition: 'epicureanism' },
   stoa: { name: 'The Stoa', philosophy: 'Stoicism', note: 'Named for the Painted Porch in Athens where Zeno taught. Virtue is the only good: live in agreement with a rational nature, and accept calmly what is not in your control.', founder: 'zeno-citium', founded: -300, tradition: 'stoicism' },
-  platonist: { name: 'Middle Platonists', philosophy: 'A later label: Platonism after the Academy closed', note: 'A later label for Platonists after the Academy closed. They read Plato as teaching a transcendent god, and drew on Aristotle and the Stoics.', tradition: 'platonism' },
-  neoplatonist: { name: 'Neoplatonism', philosophy: 'Plotinus\'s school in Rome', note: 'Plotinus\' school in Rome. All of reality flows from the One through Intellect and Soul, and the soul can turn back and rise to it. It shaped medieval Christian and Islamic thought.', founder: 'plotinus', founded: 244, tradition: 'platonism' },
+  platonist: { name: 'Middle Platonists', philosophy: 'A later label: Platonism after the Academy closed', note: 'A later label for Platonists after the Academy closed. They read Plato as teaching a transcendent god, and drew on Aristotle and the Stoics.', continues: 'academy' },
+  neoplatonist: { name: 'Neoplatonism', philosophy: 'Plotinus\'s school in Rome', note: 'Plotinus\' school in Rome. All of reality flows from the One through Intellect and Soul, and the soul can turn back and rise to it. It shaped medieval Christian and Islamic thought.', founder: 'plotinus', founded: 244, continues: 'platonist' },
 } satisfies Record<string, School>;
 
 export type SchoolId = keyof typeof schools;
+
+const school = (id: SchoolId): School => schools[id];
+/** The school that carries this one on, if any (the Academy → Middle Platonists). */
+export const followedBy = new Map<SchoolId, SchoolId>(
+  (Object.keys(schools) as SchoolId[]).flatMap((id) => {
+    const c = school(id).continues as SchoolId | undefined;
+    if (c && !(c in schools)) throw new Error(`${id} continues an unknown school: ${c}`);
+    return c ? [[c, id] as [SchoolId, SchoolId]] : [];
+  }),
+);
+/** The school that started this one's tradition: itself, unless it continues another. */
+export const traditionRoot = (id: SchoolId): SchoolId => {
+  const c = school(id).continues as SchoolId | undefined;
+  return c ? traditionRoot(c) : id;
+};
+export const traditionOf = (id: SchoolId) => school(traditionRoot(id)).tradition;
 
 export type Person = {
   id: string;

@@ -1,6 +1,6 @@
 ---
 // The whole page, in one language. src/pages/ has one route per language.
-import { people, schools } from '../data/philosophers';
+import { people, schools, followedBy, type School, type SchoolId } from '../data/philosophers';
 import { LANGS, available, translation, fill, fmtYear, fmtSpan, pathOf } from '../i18n';
 import {
   sorted, rowY, spans, schoolHome, ticks, eraMarks,
@@ -25,6 +25,12 @@ const eraBands = eraMarks.map((e, i) => ({
 
 // On a phone the school tag sits after its founder's name instead of in the graph.
 const tagOf = new Map(schoolTags.map((t) => [t.founder, t]));
+// Follow a school's links (`continues` or `followedBy`) to the end, nearest first.
+const chain = (id: SchoolId, next: (k: SchoolId) => SchoolId | undefined) => {
+  const out: SchoolId[] = [];
+  for (let k = next(id); k; k = next(k)) out.push(k);
+  return out;
+};
 
 // Search engines: the page as a WebSite, and every philosopher with their punchline,
 // paragraph and school, built from the same data as the page.
@@ -62,6 +68,9 @@ const data = {
     Object.entries(schools).map(([id, s]) => [id, {
       ...T.schools[id as keyof typeof schools], home: schoolHome.get(id as any),
       founded: 'founded' in s ? year(s.founded) : null,
+      // The rest of its tradition, in order: every school before it, and every school after.
+      continues: chain(id as SchoolId, (k) => (schools[k] as School).continues as SchoolId | undefined).reverse(),
+      followedBy: chain(id as SchoolId, (k) => followedBy.get(k)),
       members: sorted.filter((p) => p.school === id).map((p) => p.id),
     }]),
   ),
@@ -71,7 +80,7 @@ const data = {
   schoolHL: Object.fromEntries(Object.entries(schoolHL).map(([id, h]) => [id, { ...h, from: year(h.start), to: year(h.end) }])),
   // Strings the script puts on the page
   ui: Object.fromEntries((['active', 'founded', 'foundedBy', 'school', 'none', 'studentOf', 'teacherOf', 'influencedBy',
-    'influenced', 'members', 'close', 'select', 'done', 'selectAll', 'deselectAll'] as const).map((k) => [k, ui[k]])),
+    'influenced', 'members', 'continues', 'followedBy', 'close', 'select', 'done', 'selectAll', 'deselectAll'] as const).map((k) => [k, ui[k]])),
 };
 ---
 
@@ -168,7 +177,7 @@ const data = {
       </svg>
       <div class="school-tags">
         {schoolTags.map((t) => (
-          <button type="button" class="btag" data-school={t.id} style={`top:${t.y}px`} title={T.schools[t.id].name}>{T.schools[t.id].name}</button>
+          <button type="button" class={`btag ${t.kind}`} data-school={t.id} style={`top:${t.y}px`} title={T.schools[t.id].name}>{T.schools[t.id].name}</button>
         ))}
       </div>
       {['from', 'to'].map((end) => (
@@ -179,7 +188,7 @@ const data = {
         <div class:list={['row', p.priority === 'grand' && 'grand', !p.priority && 'minor']} id={p.id} data-id={p.id} style={`top:${rowY.get(p.id)}px;height:${ROW_H}px`}>
           <span class="dot"></span>
           <div class="l1"><b>{T.people[p.id].name}</b>{tagOf.has(p.id) && (
-            <button type="button" class="rtag" data-school={tagOf.get(p.id)!.id}>{T.schools[tagOf.get(p.id)!.id].name}</button>
+            <button type="button" class={`rtag ${tagOf.get(p.id)!.kind}`} data-school={tagOf.get(p.id)!.id}>{T.schools[tagOf.get(p.id)!.id].name}</button>
           )}</div>
           <div class="note">{T.people[p.id].note}</div>
         </div>
@@ -273,10 +282,14 @@ const data = {
         }
       }
 
-      // A school: its members' rows and its tag.
+      // A school: its members' rows and its tag, and the rest of its tradition more lightly.
       function markSchool(id) {
         for (const m of data.schoolHL[id].members) { mark(rows[m], 'rel'); mark(mdots[m], 'rel'); }
         for (const t of tags[id]) mark(t, 'on');
+        for (const k of data.schoolHL[id].kin) {
+          for (const m of data.schoolHL[k].members) mark(rows[m], 'mate');
+          for (const t of tags[k] ?? []) mark(t, 'on');
+        }
       }
 
       // The years at both ends of a span (a person's life, or a school's), beside their branch.
@@ -422,10 +435,13 @@ const data = {
       // Attribution for paragraphs taken from Wikipedia (CC BY-SA 4.0).
       const wikiLink = (url) => url ? `<p class="source"><a href="${url}" target="_blank" rel="noopener">Wikipedia</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a></p>` : '';
       const schoolLink = (id) => `<a href="#school:${id}">${data.schools[id].name}</a>`;
+      const then = rtl ? ' ← ' : ' → '; // points the way the text reads
       function showSchool(id) {
         const s = data.schools[id], h = data.schoolHL[id];
         const lines = [
           s.home && s.founded && `<dt>${u.founded}</dt><dd>${fill(u.foundedBy, { year: s.founded, name: link([s.home]) })}</dd>`,
+          s.continues.length && `<dt>${u.continues}</dt><dd>${s.continues.map(schoolLink).join(then)}</dd>`,
+          s.followedBy.length && `<dt>${u.followedBy}</dt><dd>${s.followedBy.map(schoolLink).join(then)}</dd>`,
           `<dt>${u.members}</dt><dd>${link(h.members)}</dd>`,
         ].filter(Boolean).join('');
         panel.innerHTML = `<button class="x" aria-label="${u.close}">×</button><h2>${s.name}</h2><div class="dates">${h.from} – ${h.to} · ${s.philosophy}</div>${contextParagraph(s.context)}<p>${s.note}</p>${wikiLink(s.wiki)}<dl>${lines}</dl>`;
@@ -665,8 +681,13 @@ const data = {
         overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
       /* The phone placement, after the founder's name. When space runs out the tag gives way first. */
       .rtag { display: none; margin-inline-start: 8px; flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      /* A great tradition's first school stands out; the schools that continue it go without a border. */
+      :is(.btag, .rtag).tradition { font-size: 11px; line-height: 16px; font-weight: 700; color: color-mix(in oklch, var(--fg) var(--w-high), var(--bg));
+        border-color: color-mix(in oklch, var(--fg) var(--w-low), var(--bg)); }
+      :is(.btag, .rtag).continues { border-color: transparent; }
       :is(.btag, .rtag):hover { border-color: color-mix(in oklch, var(--accent) var(--w-normal), var(--bg)); }
       .focusing :is(.btag, .rtag) { color: color-mix(in oklch, var(--fg) var(--w-low), var(--bg)); border-color: color-mix(in oklch, var(--fg) var(--w-subtle), var(--bg)); }
+      .focusing :is(.btag, .rtag).continues:not(.on) { border-color: transparent; }
       .focusing :is(.btag, .rtag).on { color: color-mix(in oklch, var(--c, var(--accent)) var(--w-high), var(--bg)); border-color: color-mix(in oklch, var(--c, var(--accent)) var(--w-normal), var(--bg)); }
 
       #panel { position: fixed; inset-inline-end: 16px; bottom: 16px; width: 420px; max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--faint); box-shadow: 0 6px 24px var(--shadow); padding: 14px 16px; font: 13px/1.45 var(--font-sans); z-index: 10; }

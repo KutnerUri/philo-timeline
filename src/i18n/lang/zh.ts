@@ -28,6 +28,8 @@ export default {
     influencedBy: '受其影响于',
     influenced: '影响了',
     members: '成员',
+    continues: '前身',
+    followedBy: '后继',
     close: '关闭',
     select: '选择',
     done: '完成',

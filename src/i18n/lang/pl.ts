@@ -28,6 +28,8 @@ export default {
     influencedBy: 'Pod wpływem',
     influenced: 'Wpłynął na',
     members: 'Członkowie',
+    continues: 'Kontynuuje',
+    followedBy: 'Kontynuowana przez',
     close: 'Zamknij',
     select: 'Wybierz',
     done: 'Gotowe',

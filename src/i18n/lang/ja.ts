@@ -28,6 +28,8 @@ export default {
     influencedBy: '影響を受けた人',
     influenced: '影響を与えた人',
     members: '主な人物',
+    continues: '前身',
+    followedBy: '後継',
     close: '閉じる',
     select: '選択',
     done: '完了',

@@ -28,6 +28,8 @@ export default {
     influencedBy: 'इनसे प्रभावित',
     influenced: 'इन्हें प्रभावित किया',
     members: 'सदस्य',
+    continues: 'पूर्ववर्ती',
+    followedBy: 'उत्तरवर्ती',
     close: 'बंद करें',
     select: 'चुनें',
     done: 'हो गया',

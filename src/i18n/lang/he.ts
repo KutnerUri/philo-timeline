@@ -29,6 +29,8 @@ export default {
     influencedBy: 'הושפע מ',
     influenced: 'השפיע על',
     members: 'חברים',
+    continues: 'ממשיכה את',
+    followedBy: 'אחריה',
     close: 'סגירה',
     select: 'בחירה',
     done: 'סיום',

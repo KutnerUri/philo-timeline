@@ -28,6 +28,8 @@ export default {
     influencedBy: 'Influenzato da',
     influenced: 'Ha influenzato',
     members: 'Membri',
+    continues: 'Continua',
+    followedBy: 'Seguita da',
     close: 'Chiudi',
     select: 'Seleziona',
     done: 'Fatto',

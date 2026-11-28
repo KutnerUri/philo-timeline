@@ -31,6 +31,8 @@ export default {
     influencedBy: 'Beeinflusst von',
     influenced: 'Beeinflusste',
     members: 'Mitglieder',
+    continues: 'Setzt fort',
+    followedBy: 'Fortgesetzt von',
     close: 'Schließen',
     select: 'Auswählen',
     done: 'Fertig',

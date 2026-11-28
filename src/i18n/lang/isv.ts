@@ -28,6 +28,8 @@ export default {
     influencedBy: 'Pod vplyvom',
     influenced: 'Vplyvał na',
     members: 'Členy',
+    continues: 'Prodolžaje',
+    followedBy: 'Nasledujut',
     close: 'Zavrěti',
     select: 'Izbrati',
     done: 'Gotovo',

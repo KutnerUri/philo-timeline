@@ -29,6 +29,8 @@ export default {
     influencedBy: 'Influencé par',
     influenced: 'A influencé',
     members: 'Membres',
+    continues: 'Prolonge',
+    followedBy: 'Suivie de',
     close: 'Fermer',
     select: 'Sélectionner',
     done: 'Terminé',

@@ -28,6 +28,8 @@ export default {
     influencedBy: 'تأثر بـ',
     influenced: 'أثّر في',
     members: 'الأعضاء',
+    continues: 'تواصل',
+    followedBy: 'تلتها',
     close: 'إغلاق',
     select: 'تحديد',
     done: 'تم',

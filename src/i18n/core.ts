@@ -60,6 +60,8 @@ const enUi = {
   influencedBy: 'Influenced by',
   influenced: 'Influenced',
   members: 'Members',
+  continues: 'Continues',
+  followedBy: 'Followed by',
   close: 'Close',
   // Buttons
   select: 'Select',

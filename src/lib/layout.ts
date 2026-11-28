@@ -1,5 +1,5 @@
 // Dates and branch lanes are laid out at build time. The browser fits the leader lines to the columns.
-import { people, schools, eras, type Person, type School, type SchoolId } from '../data/philosophers';
+import { people, schools, eras, traditionOf as traditionOfSchool, type Person, type School, type SchoolId } from '../data/philosophers';
 
 const PX_PER_YEAR = 7;
 const START = -632;
@@ -93,13 +93,12 @@ for (const b of branchMap.values()) {
   if (teacher && laneOfPerson(teacher) !== b.id) b.parent = laneOfPerson(teacher);
 }
 const allBranches = [...branchMap.values()];
-// A school in one of the great traditions carries on from that tradition's previous school,
-// whoever taught its founder (the Academy → Middle Platonists → Neoplatonism).
-const traditionOf = (b: Branch) => (b.solo ? undefined : (schools[b.id as SchoolId] as School).tradition);
+// A school that continues another carries on from it, whoever taught its founder
+// (the Academy → Middle Platonists → Neoplatonism).
+const traditionOf = (b: Branch) => (b.solo ? undefined : traditionOfSchool(b.id as SchoolId));
 for (const b of allBranches) {
-  const t = traditionOf(b);
-  const prev = t && allBranches.filter((c) => traditionOf(c) === t && c.top < b.top).sort((a, c) => c.top - a.top)[0];
-  if (prev) b.parent = prev.id;
+  const c = b.solo ? undefined : (schools[b.id as SchoolId] as School).continues;
+  if (c) b.parent = c;
 }
 
 // Columns, git-graph style: branches only fork rightwards (a branch sits right of its
@@ -167,6 +166,8 @@ const tagX0 = SVG_W - TAG_W;
 export const schoolTags = allBranches.filter((b) => !b.solo).map((b) => ({
   id: b.id as SchoolId,
   name: schools[b.id as SchoolId].name,
+  // A tradition's first school gets the prominent tag; the schools that continue it a quiet one.
+  kind: (schools[b.id as SchoolId] as School).continues ? 'continues' : traditionOf(b) ? 'tradition' : 'school',
   founder: b.members[0].id,
   y: dotY(b.members[0].id),
 }));
@@ -184,6 +185,7 @@ export const schoolHL = Object.fromEntries(allBranches.filter((b) => !b.solo).ma
   return [b.id, {
     path: b.forkD + segment(b, b.lineTop, b.bottom),
     after: kin.map((c) => c.forkD + segment(c, c.lineTop, c.bottom)).join(''),
+    kin: kin.map((c) => c.id),
     life: `M${x},${yOf(start)}V${yOf(end)}`,
     xf: x / BRANCH_END, y1: yOf(start), y2: yOf(end), start, end,
     members: b.members.map((m) => m.id),
