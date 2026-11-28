@@ -18,7 +18,7 @@ export type School = {
 // continue it (the Academy, then the Middle Platonists, then Neoplatonism), drawn as one line.
 export const traditions = {
   platonism: { name: 'Platonism' },
-  peripatetic: { name: 'Peripatetics' },
+  peripatetic: { name: 'Aristotelianism' },
   cynicism: { name: 'Cynicism' },
   stoicism: { name: 'Stoicism' },
   epicureanism: { name: 'Epicureanism' },

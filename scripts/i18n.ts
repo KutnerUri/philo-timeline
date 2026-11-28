@@ -46,6 +46,7 @@ for (const lang of LANGS.filter((l) => l.code !== 'en' && (!only || l.code === o
   };
   section('ui', true);
   section('eras', true);
+  section('traditions');
   section('schools');
   section('people');
   console.log(`${lang.code}: ${errors.length ? `${errors.length} problem(s)` : 'complete'}${same.length ? `, ${same.length} same as English` : ''}`);

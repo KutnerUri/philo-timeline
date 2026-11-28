@@ -44,6 +44,14 @@ export default {
     Hellenistic: 'Helenístico',
     Roman: 'Romano',
   },
+  traditions: {
+    platonism: { name: 'Platonismo' },
+    peripatetic: { name: 'Aristotelismo' },
+    cynicism: { name: 'Cinismo' },
+    stoicism: { name: 'Estoicismo' },
+    epicureanism: { name: 'Epicurismo' },
+    pyrrhonism: { name: 'Pirronismo' },
+  },
   schools: {
     milesian: {
       name: 'Escola de Mileto',

@@ -27,5 +27,6 @@ export function translation(code: string): Translation {
   const schools = merge(en.schools, t.schools) as Translation['schools'];
   for (const [id, e] of Object.entries(w?.people ?? {})) people[id] = { ...people[id], about: e.about, context: e.context, wiki: e.url };
   for (const [id, e] of Object.entries(w?.schools ?? {})) schools[id as keyof typeof schools] = { ...schools[id as keyof typeof schools], note: e.about, context: e.context, wiki: e.url };
-  return { ui: { ...en.ui, ...t.ui }, eras: { ...en.eras, ...t.eras }, schools, people };
+  const traditions = merge(en.traditions, t.traditions) as Translation['traditions'];
+  return { ui: { ...en.ui, ...t.ui }, eras: { ...en.eras, ...t.eras }, traditions, schools, people };
 }

@@ -42,6 +42,14 @@ export default {
     Hellenistic: 'ヘレニズム期',
     Roman: 'ローマ期',
   },
+  traditions: {
+    platonism: { name: 'プラトン主義' },
+    peripatetic: { name: 'アリストテレス主義' },
+    cynicism: { name: 'キュニコス派' },
+    stoicism: { name: 'ストア派' },
+    epicureanism: { name: 'エピクロス派' },
+    pyrrhonism: { name: 'ピュロン主義' },
+  },
   schools: {
     milesian: {
       name: 'ミレトス学派',

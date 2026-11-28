@@ -42,6 +42,14 @@ export default {
     Hellenistic: 'Hellenizm',
     Roman: 'Okres rzymski',
   },
+  traditions: {
+    platonism: { name: 'Platonizm' },
+    peripatetic: { name: 'Arystotelizm' },
+    cynicism: { name: 'Cynizm' },
+    stoicism: { name: 'Stoicyzm' },
+    epicureanism: { name: 'Epikureizm' },
+    pyrrhonism: { name: 'Pirronizm' },
+  },
   schools: {
     milesian: {
       name: 'Szkoła milezyjska',

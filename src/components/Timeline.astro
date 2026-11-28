@@ -1,6 +1,6 @@
 ---
 // The whole page, in one language. src/pages/ has one route per language.
-import { people, schools, followedBy, type School, type SchoolId } from '../data/philosophers';
+import { people, schools, followedBy, traditionOf, type School, type SchoolId } from '../data/philosophers';
 import { LANGS, available, translation, fill, fmtYear, fmtSpan, pathOf } from '../i18n';
 import {
   sorted, rowY, spans, schoolHome, ticks, eraMarks,
@@ -25,6 +25,14 @@ const eraBands = eraMarks.map((e, i) => ({
 
 // On a phone the school tag sits after its founder's name instead of in the graph.
 const tagOf = new Map(schoolTags.map((t) => [t.founder, t]));
+// On hover or select, everyone else with a school gets a passing tag: their tradition
+// (Stoicism beside Seneca), or their school when it belongs to none. Tag holders keep theirs.
+const passTag = (p: (typeof people)[number]) => {
+  if (!p.school || tagOf.has(p.id)) return null;
+  const t = traditionOf(p.school);
+  return t ? T.traditions[t].name : T.schools[p.school].name;
+};
+const tagRowY = new Map(branchLeaders.map((l) => [l.id, l.rowY]));
 // Follow a school's links (`continues` or `followedBy`) to the end, nearest first.
 const chain = (id: SchoolId, next: (k: SchoolId) => SchoolId | undefined) => {
   const out: SchoolId[] = [];
@@ -178,7 +186,10 @@ const data = {
       </svg>
       <div class="school-tags">
         {schoolTags.map((t) => (
-          <button type="button" class={`btag ${t.kind}`} data-school={t.id} style={`top:${t.y}px`} title={T.schools[t.id].name}>{T.schools[t.id].name}</button>
+          <button type="button" class={`btag ${t.kind}`} data-school={t.id} data-for={t.founder} style={`top:${t.y}px`} title={T.schools[t.id].name}>{T.schools[t.id].name}</button>
+        ))}
+        {sorted.map((p) => passTag(p) && (
+          <button type="button" class="btag ptag" data-school={p.school} data-for={p.id} style={`top:${tagRowY.get(p.id)}px`}>{passTag(p)}</button>
         ))}
       </div>
       {['from', 'to'].map((end) => (
@@ -190,6 +201,8 @@ const data = {
           <span class="dot"></span>
           <div class="l1"><b>{T.people[p.id].name}</b>{tagOf.has(p.id) && (
             <button type="button" class={`rtag ${tagOf.get(p.id)!.kind}`} data-school={tagOf.get(p.id)!.id}>{T.schools[tagOf.get(p.id)!.id].name}</button>
+          )}{passTag(p) && (
+            <button type="button" class="rtag ptag" data-school={p.school} data-for={p.id}>{passTag(p)}</button>
           )}</div>
           <div class="note">{T.people[p.id].note}</div>
         </div>
@@ -233,7 +246,9 @@ const data = {
       const mdots = Object.fromEntries([...mini.querySelectorAll('.mdot')].map((d) => [d.dataset.id, d]));
       const rows = Object.fromEntries([...document.querySelectorAll('.row')].map((r) => [r.dataset.id, r]));
       const tags = {}; // school → its tags (in the graph, and after the founder's name on a phone)
-      for (const t of document.querySelectorAll('.btag, .rtag')) (tags[t.dataset.school] ??= []).push(t);
+      for (const t of document.querySelectorAll('.btag:not(.ptag), .rtag:not(.ptag)')) (tags[t.dataset.school] ??= []).push(t);
+      const ptags = {}; // person → their passing tags, shown while they are the focus
+      for (const t of document.querySelectorAll('.ptag')) (ptags[t.dataset.for] ??= []).push(t);
       const allIds = Object.keys(data.spans);
       const slots = Array.from({ length: data.maxCompare }, (_, i) => `s${i}`);
 
@@ -275,6 +290,7 @@ const data = {
           if (o !== id && s.y1 <= b.y2 && s.y2 >= b.y1) { mark(rows[o], 'rel'); mark(mdots[o], 'rel'); }
         }
         mark(rows[id], 'on'); mark(mdots[id], 'on');
+        for (const t of ptags[id] ?? []) mark(t, 'on');
         if (p.school) {
           const s = data.schools[p.school];
           for (const m of s.members) mark(rows[m], 'mate');
@@ -480,7 +496,9 @@ const data = {
       if (langmenu) document.addEventListener('click', (e) => { if (!langmenu.contains(e.target)) langmenu.open = false; });
 
       tl.addEventListener('mouseover', (e) => {
-        const id = e.target.closest('.row')?.dataset.id ?? null;
+        // A person's whole line counts: their row (which reaches back across the graph) and
+        // the tags on it, so a passing tag stays up long enough to click.
+        const id = e.target.closest('.row')?.dataset.id ?? e.target.closest('.btag, .ptag')?.dataset.for ?? null;
         if (id !== hovered) { hovered = id; if (!selected.length && !school) render(); }
       });
       tl.addEventListener('mouseleave', () => { hovered = null; if (!selected.length && !school) render(); });
@@ -491,7 +509,9 @@ const data = {
           school = school === tag.dataset.school ? null : tag.dataset.school;
           return render();
         }
-        const id = e.target.closest('.row')?.dataset.id ?? null;
+        // A person's whole line counts: their row (which reaches back across the graph) and
+        // the tags on it, so a passing tag stays up long enough to click.
+        const id = e.target.closest('.row')?.dataset.id ?? e.target.closest('.btag, .ptag')?.dataset.for ?? null;
         const multi = e.shiftKey || selectMode;
         if (!id && multi) return; // a stray tap shouldn't wipe a comparison
         if (e.shiftKey) getSelection()?.removeAllRanges();
@@ -650,6 +670,8 @@ const data = {
       .s0 { --c: #2f5d8a; } .s1 { --c: #b5562c; } .s2 { --c: #3f7d4e; } .s3 { --c: #7a4a8c; } .s4 { --c: #b08a1e; }
 
       .row { position: absolute; inset-inline: var(--rail-w) 0; cursor: pointer; }
+      /* The row's hover area reaches back across the graph, along its leader line. */
+      .row::before { content: ''; position: absolute; inset-block: 0; inset-inline: calc(var(--graph-start) - var(--rail-w)) 100%; }
       .dot { --dot-size: 10px; position: absolute; inset-inline-start: calc(-1 * var(--dot-depth) - var(--dot-size) / 2);
         top: calc(12px - var(--dot-size) / 2); width: var(--dot-size); height: var(--dot-size); border-radius: 50%; background: var(--bg); border: 2px solid var(--fg); }
       .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -686,6 +708,11 @@ const data = {
       :is(.btag, .rtag).tradition { font-size: 11px; line-height: 16px; font-weight: 700; color: color-mix(in oklch, var(--fg) var(--w-high), var(--bg));
         border-color: color-mix(in oklch, var(--fg) var(--w-low), var(--bg)); }
       :is(.btag, .rtag).continues { border-color: transparent; }
+      /* A passing tag (their tradition, or school) beside the focused person; hidden otherwise. */
+      .ptag:not(.on) { display: none; }
+      /* Quieter than any school tag: never a border, and a softer colour. */
+      .focusing :is(.btag, .rtag).ptag.on, :is(.btag, .rtag).ptag:hover { border-color: transparent;
+        color: color-mix(in oklch, var(--c, var(--accent)) var(--w-normal), var(--bg)); font-weight: 500; }
       :is(.btag, .rtag):hover { border-color: color-mix(in oklch, var(--accent) var(--w-normal), var(--bg)); }
       .focusing :is(.btag, .rtag) { color: color-mix(in oklch, var(--fg) var(--w-low), var(--bg)); border-color: color-mix(in oklch, var(--fg) var(--w-subtle), var(--bg)); }
       .focusing :is(.btag, .rtag).continues:not(.on) { border-color: transparent; }

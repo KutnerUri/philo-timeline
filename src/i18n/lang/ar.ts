@@ -42,6 +42,14 @@ export default {
     Hellenistic: 'العصر الهلنستي',
     Roman: 'العصر الروماني',
   },
+  traditions: {
+    platonism: { name: 'الأفلاطونية' },
+    peripatetic: { name: 'الأرسطية' },
+    cynicism: { name: 'الكلبية' },
+    stoicism: { name: 'الرواقية' },
+    epicureanism: { name: 'الأبيقورية' },
+    pyrrhonism: { name: 'البيرونية' },
+  },
   schools: {
     milesian: {
       name: 'المدرسة الملطية',

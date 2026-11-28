@@ -1,7 +1,7 @@
 // Languages, the translation shape, the English source and year formatting. English is built
 // from the data files; every other language lives in ./lang/<code>.ts, keyed by the same ids.
 // (No Vite-only features here, so scripts can import it too; ./index.ts adds the files.)
-import { people, schools, eras, type Person, type SchoolId } from '../data/philosophers';
+import { people, schools, eras, traditions, type Person, type SchoolId, type TraditionId } from '../data/philosophers';
 
 export type Lang = {
   code: string; // also the URL path: /he/, /fr/ … (English is at /)
@@ -74,6 +74,7 @@ export type Ui = typeof enUi;
 export type Translation = {
   ui: Ui;
   eras: Record<string, string>; // keyed by the English era name
+  traditions: Record<TraditionId, { name: string }>;
   // `wiki`: set when the paragraph comes from Wikipedia (CC BY-SA); the page links to it.
   schools: Record<SchoolId, { name: string; philosophy: string; note: string; context?: string; wiki?: string }>;
   people: Record<string, { name: string; note: string; about: string; context?: string; wiki?: string }>;
@@ -82,6 +83,7 @@ export type Translation = {
 export const en: Translation = {
   ui: enUi,
   eras: Object.fromEntries(eras.map((e) => [e.name, e.name])),
+  traditions: Object.fromEntries(Object.entries(traditions).map(([id, t]) => [id, { name: t.name }])) as Translation['traditions'],
   schools: Object.fromEntries(
     Object.entries(schools).map(([id, s]) => [id, { name: s.name, philosophy: s.philosophy, note: s.note }]),
   ) as Translation['schools'],

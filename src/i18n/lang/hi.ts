@@ -42,6 +42,14 @@ export default {
     Hellenistic: 'हेलेनिस्टिक',
     Roman: 'रोमन',
   },
+  traditions: {
+    platonism: { name: 'प्लेटोवाद' },
+    peripatetic: { name: 'अरस्तूवाद' },
+    cynicism: { name: 'सिनिकवाद' },
+    stoicism: { name: 'स्टोइकवाद' },
+    epicureanism: { name: 'एपिक्यूरियनवाद' },
+    pyrrhonism: { name: 'पिरोवाद' },
+  },
   schools: {
     milesian: {
       name: 'मिलेटस संप्रदाय',

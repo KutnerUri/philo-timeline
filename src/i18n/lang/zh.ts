@@ -42,6 +42,14 @@ export default {
     Hellenistic: '希腊化时期',
     Roman: '罗马时期',
   },
+  traditions: {
+    platonism: { name: '柏拉图主义' },
+    peripatetic: { name: '亚里士多德主义' },
+    cynicism: { name: '犬儒主义' },
+    stoicism: { name: '斯多葛主义' },
+    epicureanism: { name: '伊壁鸠鲁主义' },
+    pyrrhonism: { name: '皮浪主义' },
+  },
   schools: {
     milesian: {
       name: '米利都学派',

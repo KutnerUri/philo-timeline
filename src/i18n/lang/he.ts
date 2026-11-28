@@ -43,6 +43,14 @@ export default {
     Hellenistic: 'התקופה ההלניסטית',
     Roman: 'התקופה הרומית',
   },
+  traditions: {
+    platonism: { name: 'אפלטוניזם' },
+    peripatetic: { name: 'אריסטוטליזם' },
+    cynicism: { name: 'קיניות' },
+    stoicism: { name: 'סטואיזם' },
+    epicureanism: { name: 'אפיקוריאניזם' },
+    pyrrhonism: { name: 'פירוניזם' },
+  },
   schools: {
     milesian: {
       name: 'האסכולה המילטית',
