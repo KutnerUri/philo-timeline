@@ -1,5 +1,5 @@
 // Dates and branch lanes are laid out at build time. The browser fits the leader lines to the columns.
-import { people, schools, eras, type Person, type SchoolId } from '../data/philosophers';
+import { people, schools, eras, type Person, type School, type SchoolId } from '../data/philosophers';
 
 const PX_PER_YEAR = 7;
 const START = -632;
@@ -93,11 +93,20 @@ for (const b of branchMap.values()) {
   if (teacher && laneOfPerson(teacher) !== b.id) b.parent = laneOfPerson(teacher);
 }
 const allBranches = [...branchMap.values()];
+// A school in one of the great traditions carries on from that tradition's previous school,
+// whoever taught its founder (the Academy → Middle Platonists → Neoplatonism).
+const traditionOf = (b: Branch) => (b.solo ? undefined : (schools[b.id as SchoolId] as School).tradition);
+for (const b of allBranches) {
+  const t = traditionOf(b);
+  const prev = t && allBranches.filter((c) => traditionOf(c) === t && c.top < b.top).sort((a, c) => c.top - a.top)[0];
+  if (prev) b.parent = prev.id;
+}
 
 // Columns, git-graph style: branches only fork rightwards (a branch sits right of its
 // parent), and long-lived branches claim the leftmost free columns first, so short ones
-// end up on the outside. A school that starts where its parent school ends carries
-// straight on in the same column (Middle Platonists → Neoplatonism).
+// end up on the outside, and the great traditions go before everything else. A school that
+// starts where its parent school ends carries straight on in the same column (the Academy →
+// Middle Platonists → Neoplatonism).
 {
   const occupied: [number, number][][] = [];
   const free = (col: number, a: number, z: number) =>
@@ -110,11 +119,14 @@ const allBranches = [...branchMap.values()];
   const continued = new Set<string>(); // parents already carried on by a child
   while (done.size < allBranches.length) {
     const ready = allBranches.filter((b) => !done.has(b.id) && (!b.parent || done.has(b.parent)));
-    const b = ready.sort((a, c) => reach(c) - c.top - (reach(a) - a.top))[0];
+    // The great traditions claim columns first, then the longest-lived lines.
+    const b = ready.sort((a, c) => +!!traditionOf(c) - +!!traditionOf(a) || reach(c) - c.top - (reach(a) - a.top))[0];
     const p = b.parent ? branchMap.get(b.parent)! : null;
     const from = p ? Math.min(p.bottom, b.top) - 2 * BR_GAP : b.top;
     let col = -1;
-    if (p && !p.solo && !continued.has(p.id) && p.bottom <= b.top) {
+    // Never into another tradition's column: the Stoa forks from the Cynics, not carries them on.
+    const rival = !!p && !!traditionOf(p) && !!traditionOf(b) && traditionOf(p) !== traditionOf(b);
+    if (p && !p.solo && !rival && !continued.has(p.id) && p.bottom <= b.top) {
       const pEnd = occupied[p.col]!.find(([s, e]) => e === p.bottom)!;
       pEnd[1] = -Infinity; // hand the column over
       if (free(p.col, from, b.bottom)) col = p.col;
@@ -159,15 +171,19 @@ export const schoolTags = allBranches.filter((b) => !b.solo).map((b) => ({
   y: dotY(b.members[0].id),
 }));
 
-// School focus: the school's whole line, and its span from its founding (or its first member's
+// School focus: the school's whole line, the rest of its tradition, and its span from its founding (or its first member's
 // active year, for later labels) to its last member's death, on its own branch.
 export const schoolHL = Object.fromEntries(allBranches.filter((b) => !b.solo).map((b) => {
   const s = schools[b.id as SchoolId];
   const start = 'founded' in s ? s.founded : Math.min(...b.members.map(anchorOf));
   const end = Math.max(...b.members.map((m) => m.died));
   const x = brX(b);
+  // The rest of its tradition, before and after it, drawn more lightly (the Academy → Neoplatonism).
+  const t = traditionOf(b);
+  const kin = t ? allBranches.filter((c) => c !== b && traditionOf(c) === t) : [];
   return [b.id, {
     path: b.forkD + segment(b, b.lineTop, b.bottom),
+    after: kin.map((c) => c.forkD + segment(c, c.lineTop, c.bottom)).join(''),
     life: `M${x},${yOf(start)}V${yOf(end)}`,
     xf: x / BRANCH_END, y1: yOf(start), y2: yOf(end), start, end,
     members: b.members.map((m) => m.id),
