@@ -13,6 +13,7 @@ const L = LANGS.find((l) => l.code === lang)!;
 const T = translation(lang);
 const ui = T.ui;
 const year = (y: number) => fmtYear(y, ui);
+const OG_SOCRATES_Y = 308; // ?og: where Socrates' row sits in the 1200×630 share image
 
 // Minimap: periods as bands, people as dots at their active year
 const pct = (y: number) => ((y / height) * 100).toFixed(2);
@@ -119,14 +120,14 @@ const data = {
     <meta property="og:title" content={ui.title} />
     <meta property="og:description" content={ui.description} />
     {L.ogLocale && <meta property="og:locale" content={L.ogLocale} />}
-    <meta property="og:image" content={`${SITE}/og.png`} />
+    <meta property="og:image" content={`${SITE}/og/${lang}.png`} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={ui.ogAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={ui.title} />
     <meta name="twitter:description" content={ui.description} />
-    <meta name="twitter:image" content={`${SITE}/og.png`} />
+    <meta name="twitter:image" content={`${SITE}/og/${lang}.png`} />
     <script type="application/ld+json" set:html={jsonLd}></script>
     <!-- Analytics: GoatCounter (no cookies). Paths are prefixed with the hostname, since the
          account is shared with other sites. -->
@@ -134,6 +135,11 @@ const data = {
       window.goatcounter = {
         path: p => location.hostname + p
       };
+      // ?og: the page draws its own share image (scripts/og.ts screenshots it); not counted.
+      if (new URLSearchParams(location.search).has('og')) {
+        document.documentElement.classList.add('og');
+        window.goatcounter.no_onload = true;
+      }
     </script>
     <script
       is:inline
@@ -149,7 +155,7 @@ const data = {
       <p class="subtitle">{ui.subtitle}</p>
     </header>
 
-    <main id="tl" style={`height:${height}px`}>
+    <main id="tl" style={`height:${height}px;--og-top:${rowY.get('socrates')! - OG_SOCRATES_Y}px`}>
       {ticks.map((t) => (
         <div class="tick" style={`top:${yOf(t)}px`}><span>{year(t)}</span></div>
       ))}
@@ -219,6 +225,13 @@ const data = {
     </main>
 
     <aside id="panel" hidden></aside>
+    <div id="og-card" aria-hidden="true">
+      <div class="text">
+        <h1>{ui.titleA}<br /><em>{ui.titleB}</em></h1>
+        <p>{ui.subtitle}</p>
+        <p class="url">philo.nefzen.dev</p>
+      </div>
+    </div>
     <div id="tools">
       {available.length > 1 && (
         <details id="langmenu">
@@ -796,6 +809,20 @@ const data = {
       .mdot.rel { background: var(--accent); opacity: .55; }
       .mdot.on { background: var(--c, var(--accent)); width: 7px; height: 7px; margin-block-start: -3.5px; margin-inline-start: -3.5px; z-index: 1; }
       #view { position: absolute; inset-inline: -1px; border: 1.5px solid var(--accent); background: color-mix(in oklch, var(--accent) 8%, transparent); border-radius: 3px; pointer-events: none; }
+      /* ?og: the share image, 1200×630. The timeline around Socrates and Plato, the title beside it. */
+      #og-card { display: none; }
+      html.og { --mini-w: 0px; overflow: hidden; }
+      html.og body { width: 1200px; height: 630px; overflow: hidden; position: relative; }
+      html.og :is(header, #mini, #tools, #panel) { display: none; }
+      html.og #tl { margin: 0; transform: translateY(calc(-1 * var(--og-top))); }
+      html.og #og-card { display: block; position: absolute; inset-block: 0; inset-inline: 640px 0; z-index: 10;
+        background: linear-gradient(to right, transparent, var(--bg) 120px); }
+      html.og[dir="rtl"] #og-card { background: linear-gradient(to left, transparent, var(--bg) 120px); }
+      #og-card .text { position: absolute; top: 170px; inset-inline: 150px 30px; }
+      #og-card h1 { font-size: 52px; line-height: 1.05; margin: 0 0 22px; } /* the header's title, larger */
+      #og-card p { font: 24px/1.35 var(--font-sans); color: var(--muted); margin: 0 0 26px; }
+      #og-card .url { font: 600 21px var(--font-sans); color: var(--accent); }
+
       @media (max-width: 700px) {
         /* Phones keep the φ shares: minimap φ⁻⁶ + years φ⁻⁵ = φ⁻⁴, graph φ⁻³, names from φ⁻². */
         :root { --mini-share: .0557; --mini-gap: 0px; }
