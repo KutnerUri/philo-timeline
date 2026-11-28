@@ -33,6 +33,9 @@ const passTag = (p: (typeof people)[number]) => {
   return t ? T.traditions[t].name : T.schools[p.school].name;
 };
 const tagRowY = new Map(branchLeaders.map((l) => [l.id, l.rowY]));
+// A tradition's first school names its tradition under its tag (The Stoa, then Stoicism):
+// the school's name can be far from the tradition's.
+const tradName = (t: (typeof schoolTags)[number]) => t.kind === 'tradition' ? T.traditions[traditionOf(t.id)!].name : null;
 // Follow a school's links (`continues` or `followedBy`) to the end, nearest first.
 const chain = (id: SchoolId, next: (k: SchoolId) => SchoolId | undefined) => {
   const out: SchoolId[] = [];
@@ -76,6 +79,7 @@ const data = {
     Object.entries(schools).map(([id, s]) => [id, {
       ...T.schools[id as keyof typeof schools], home: schoolHome.get(id as any),
       founded: 'founded' in s ? year(s.founded) : null,
+      tradition: traditionOf(id as SchoolId) ? T.traditions[traditionOf(id as SchoolId)!].name : null,
       // The rest of its tradition, in order: every school before it, and every school after.
       continues: chain(id as SchoolId, (k) => (schools[k] as School).continues as SchoolId | undefined).reverse(),
       followedBy: chain(id as SchoolId, (k) => followedBy.get(k)),
@@ -188,6 +192,9 @@ const data = {
         {schoolTags.map((t) => (
           <button type="button" class={`btag ${t.kind}`} data-school={t.id} data-for={t.founder} style={`top:${t.y}px`} title={T.schools[t.id].name}>{T.schools[t.id].name}</button>
         ))}
+        {schoolTags.map((t) => tradName(t) && (
+          <button type="button" class="btag trad" data-school={t.id} data-for={t.founder} style={`top:${t.y + 18}px`}>{tradName(t)}</button>
+        ))}
         {sorted.map((p) => passTag(p) && (
           <button type="button" class="btag ptag" data-school={p.school} data-for={p.id} style={`top:${tagRowY.get(p.id)}px`}>{passTag(p)}</button>
         ))}
@@ -201,6 +208,8 @@ const data = {
           <span class="dot"></span>
           <div class="l1"><b>{T.people[p.id].name}</b>{tagOf.has(p.id) && (
             <button type="button" class={`rtag ${tagOf.get(p.id)!.kind}`} data-school={tagOf.get(p.id)!.id}>{T.schools[tagOf.get(p.id)!.id].name}</button>
+          )}{tagOf.has(p.id) && tradName(tagOf.get(p.id)!) && (
+            <button type="button" class="rtag trad" data-school={tagOf.get(p.id)!.id}>{tradName(tagOf.get(p.id)!)}</button>
           )}{passTag(p) && (
             <button type="button" class="rtag ptag" data-school={p.school} data-for={p.id}>{passTag(p)}</button>
           )}</div>
@@ -461,7 +470,7 @@ const data = {
           s.followedBy.length && `<dt>${u.followedBy}</dt><dd>${s.followedBy.map(schoolLink).join(then)}</dd>`,
           `<dt>${u.members}</dt><dd>${link(h.members)}</dd>`,
         ].filter(Boolean).join('');
-        panel.innerHTML = `<button class="x" aria-label="${u.close}">×</button><h2>${s.name}</h2><div class="dates">${h.from} – ${h.to} · ${s.philosophy}</div>${contextParagraph(s.context)}<p>${s.note}</p>${wikiLink(s.wiki)}<dl>${lines}</dl>`;
+        panel.innerHTML = `<button class="x" aria-label="${u.close}">×</button><h2>${s.name}${s.tradition ? ` <small>(${s.tradition})</small>` : ''}</h2><div class="dates">${h.from} – ${h.to}${s.philosophy !== s.tradition ? ` · ${s.philosophy}` : ''}</div>${contextParagraph(s.context)}<p>${s.note}</p>${wikiLink(s.wiki)}<dl>${lines}</dl>`;
         panel.hidden = false;
       }
 
@@ -708,6 +717,11 @@ const data = {
       :is(.btag, .rtag).tradition { font-size: 11px; line-height: 16px; font-weight: 700; color: color-mix(in oklch, var(--fg) var(--w-high), var(--bg));
         border-color: color-mix(in oklch, var(--fg) var(--w-low), var(--bg)); }
       :is(.btag, .rtag).continues { border-color: transparent; }
+      /* The tradition's name under its first school's tag: always shown, quiet and borderless. */
+      :is(.btag, .rtag).trad, .focusing :is(.btag, .rtag).trad, :is(.btag, .rtag).trad:hover { border-color: transparent; background: none; font-weight: 500;
+        color: color-mix(in oklch, var(--fg) var(--w-low), var(--bg)); }
+      .focusing :is(.btag, .rtag).trad.on { border-color: transparent; color: color-mix(in oklch, var(--c, var(--accent)) var(--w-normal), var(--bg)); }
+      .rtag.trad { margin-inline-start: 2px; }
       /* A passing tag (their tradition, or school) beside the focused person; hidden otherwise. */
       .ptag:not(.on) { display: none; }
       /* Quieter than any school tag: never a border, and a softer colour. */
@@ -720,6 +734,7 @@ const data = {
 
       #panel { position: fixed; inset-inline-end: 16px; bottom: 16px; width: 420px; max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--faint); box-shadow: 0 6px 24px var(--shadow); padding: 14px 16px; font: 13px/1.45 var(--font-sans); z-index: 10; }
       #panel h2 { font: 600 19px var(--font-serif); margin: 0; padding-inline-end: 22px; } /* room for the close button */
+      #panel h2 small { font-size: inherit; font-weight: 400; } /* the tradition, after the school's name */
       #panel p { margin: 6px 0 10px; }
       #panel .source { margin: -6px 0 10px; font-size: 11px; color: var(--muted); }
       #panel .source a { color: var(--muted); }
@@ -764,6 +779,7 @@ const data = {
         }
         .school-tags { display: none; }
         .rtag { display: inline-block; } /* the tag sits after the founder's name instead */
+        .rtag.trad { display: none; } /* no room for the tradition's name too: the info card has it */
         header { padding: 52px 14px 22px; padding-inline-start: calc(var(--mini-w) + 14px); } /* clear of the floating Select button */
         h1 { font-size: 34px; }
         .subtitle { font-size: 15px; }
