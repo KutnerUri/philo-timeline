@@ -269,6 +269,8 @@ const data = {
       let selected = [];
       let selectMode = false;
       let hovered = null;
+      let closedFor = null; // the selection whose card was closed with ×
+      let muted = null; // a person just deselected by a click, not hovered until the pointer leaves
       let school = null; // a focused school (its tag was clicked), instead of people
 
       function render() {
@@ -288,6 +290,10 @@ const data = {
         drawBranches(ids, state, school);
         if (school) showSchool(school);
         else showPanel(selected.length === 1 && !selectMode ? selected[0] : null);
+        // × closes the card but keeps the selection; it opens again for the next selection.
+        const focus = school ? `school:${school}` : selected.join();
+        if (focus !== closedFor) closedFor = null;
+        if (closedFor) panel.hidden = true;
         allBtn.textContent = selected.length === allIds.length ? data.ui.deselectAll : data.ui.selectAll;
         // The address names what is open, so it can be shared: #plato, or #school:academy.
         const hash = school ? `#school:${school}` : selected.length === 1 ? `#${selected[0]}` : '';
@@ -485,7 +491,11 @@ const data = {
         else if (multi) {
           if (selected.includes(id)) selected = selected.filter((s) => s !== id);
           else selected = [...selected, id];
-        } else selected = selected.length === 1 && selected[0] === id ? [] : [id];
+        } else if (selected.length === 1 && selected[0] === id) {
+          // Deselected under the pointer: don't let the hover bring the highlight straight back,
+          // or it looks as if only the card closed. It returns once the pointer leaves the line.
+          selected = []; hovered = null; muted = id;
+        } else selected = [id];
         render();
       }
 
@@ -511,10 +521,12 @@ const data = {
       tl.addEventListener('mouseover', (e) => {
         // A person's whole line counts: their row (which reaches back across the graph) and
         // the tags on it, so a passing tag stays up long enough to click.
-        const id = e.target.closest('.row')?.dataset.id ?? e.target.closest('.btag, .ptag')?.dataset.for ?? null;
+        let id = e.target.closest('.row')?.dataset.id ?? e.target.closest('.btag, .ptag')?.dataset.for ?? null;
+        if (id !== muted) muted = null; // left the line just deselected
+        if (id === muted) id = null;
         if (id !== hovered) { hovered = id; if (!selected.length && !school) render(); }
       });
-      tl.addEventListener('mouseleave', () => { hovered = null; if (!selected.length && !school) render(); });
+      tl.addEventListener('mouseleave', () => { hovered = null; muted = null; if (!selected.length && !school) render(); });
       tl.addEventListener('click', (e) => {
         const tag = e.target.closest('.btag, .rtag');
         if (tag) { // focus the school (click again to clear)
@@ -529,7 +541,7 @@ const data = {
         choose(id, multi);
       });
       panel.addEventListener('click', (e) => {
-        if (e.target.closest('.x')) return choose(null);
+        if (e.target.closest('.x')) { closedFor = school ? `school:${school}` : selected.join(); panel.hidden = true; return; }
         const a = e.target.closest('a[href^="#"]'); // people and schools; outside links open normally
         if (!a) return;
         e.preventDefault();
