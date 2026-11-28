@@ -170,7 +170,7 @@ const data = {
             {branches.map((b) => <path class:list={['branch', b.tradition && 'trad']} d={b.d} />)}
             {merges.map((m) => <path class="merge" d={m.d} />)}
           </g>
-          <g>
+          <g id="hl">
             <path id="bh-kinLife" class="gl life p-weak a-lifespan" />
             <path id="bh-life" class="gl life p-low a-lifespan" />
             <path id="bh-after" class="gl after p-normal a-accent" />
@@ -293,6 +293,7 @@ const data = {
         const state = school || selected.length ? 'selected' : hovered ? 'hovered' : 'none';
         tl.classList.toggle('focusing', ids.length > 0 || !!school);
         tl.classList.toggle('school-focus', !!school); // the accent switches to the school colour
+        tl.classList.toggle('hovering', state === 'hovered'); // a quicker fade while only hovering
         labelSpan(school ? data.schoolHL[school] : ids.length === 1 ? personRange(ids[0]) : null);
         if (school) markSchool(school);
         else if (ids.length === 1) markOne(ids[0]);
@@ -358,6 +359,10 @@ const data = {
       // priority and an accent per part. The colours live in the styles.
       const bLine = Object.fromEntries(['kinLife', 'life', 'after', 'along', 'influence', 'path'].map((k) => [k, document.getElementById(`bh-${k}`)]));
       const bSlotLines = [...document.querySelectorAll('#branch [data-slot]')];
+      // The highlight's lines are redrawn, not recoloured, so they fade in as a group instead.
+      const hlGroup = document.getElementById('hl');
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      let drawnFor = '';
       const bLeaders = Object.fromEntries([...document.querySelectorAll('#branch .leader')].map((e) => [e.dataset.id, e]));
       const bDots = Object.fromEntries([...document.querySelectorAll('#branch .bd')].map((e) => [e.dataset.id, e]));
       const lines = document.getElementById('lines');
@@ -434,6 +439,11 @@ const data = {
         const span = school ? data.schoolHL[school] : ids.length === 1 ? data.spans[ids[0]] : null;
         const few = ids.length > 1 && ids.length <= data.maxCompare;
         for (const k in bLine) bLine[k].setAttribute('d', one?.[k] ?? '');
+        const drawn = school ? `school:${school}` : one || few ? ids.join() : '';
+        if (drawn !== drawnFor) {
+          drawnFor = drawn;
+          if (drawn && !reduceMotion.matches) hlGroup.animate({ opacity: [0, 1] }, { duration: state === 'hovered' ? 129 : 209, easing: 'ease-out' });
+        }
         bSlotLines.forEach((el, i) => el.setAttribute('d', few && ids[i] ? data.branchHL[ids[i]].path : ''));
         for (const q of allIds) {
           if (!one && !ids.length) {
@@ -738,6 +748,15 @@ const data = {
       .dates, .note { font: 12.5px var(--font-sans); color: var(--muted); }
       .spanlabel { position: absolute; transform: translateY(-50%); font: 600 11px var(--font-sans); color: color-mix(in oklch, var(--lifespan) var(--w-high), var(--bg)); background: var(--bg); padding: 0 3px; white-space: nowrap; pointer-events: none; z-index: 1; }
 
+      /* Hover and select ease between these looks, on a φ scale from 80 ms (80, 129, 209):
+         hovering is quick; selecting, and settling back, a step slower. Only what stayed smooth on
+         a slowed-down CPU fades: the rows and the graph's lines. Name dots, tags and the minimap
+         switch at once. will-change keeps the rows' fades off the main thread. */
+      #tl { --fade: 209ms; }
+      #tl.hovering { --fade: 129ms; }
+      .row { transition: opacity var(--fade) ease-out; will-change: opacity; }
+      #branch :is(.branch, .merge, .leader, .bdot) { transition: stroke var(--fade) ease-out; }
+      @media (prefers-reduced-motion: reduce) { .row, #branch * { transition: none; } }
       .focusing .row { opacity: .3; }
       .focusing .row.mate { opacity: .6; }
       .focusing .row.rel { opacity: 1; }
@@ -775,6 +794,11 @@ const data = {
       .focusing :is(.btag, .rtag).on { color: color-mix(in oklch, var(--c, var(--accent)) var(--w-high), var(--bg)); border-color: color-mix(in oklch, var(--c, var(--accent)) var(--w-normal), var(--bg)); }
 
       #panel { position: fixed; inset-inline-end: 16px; bottom: 16px; width: 420px; max-height: 70vh; overflow: auto; background: var(--surface); border: 1px solid var(--faint); box-shadow: 0 6px 24px var(--shadow); padding: 14px 16px; font: 13px/1.45 var(--font-sans); z-index: 10; }
+      /* The card fades in, and out a step quicker. */
+      #panel { transition: opacity 129ms ease-out, display 129ms allow-discrete; }
+      #panel[hidden] { opacity: 0; transition-duration: 80ms; }
+      @starting-style { #panel { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
       #panel h2 { font: 600 19px var(--font-serif); margin: 0; padding-inline-end: 22px; } /* room for the close button */
       #panel h2 small { font-size: inherit; font-weight: 400; } /* the tradition, after the school's name */
       #panel p { margin: 6px 0 10px; }
