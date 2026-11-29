@@ -750,13 +750,16 @@ const data = {
 
       /* Hover and select ease between these looks, on a φ scale from 80 ms (80, 129, 209):
          hovering is quick; selecting, and settling back, a step slower. Only what stayed smooth on
-         a slowed-down CPU fades: the rows and the graph's lines. Name dots, tags and the minimap
-         switch at once. will-change keeps the rows' fades off the main thread. */
+         a slowed-down CPU fades: everything but the minimap, which switches at once.
+         will-change keeps the rows' fades off the main thread; without it they cost frames. */
       #tl { --fade: 209ms; }
       #tl.hovering { --fade: 129ms; }
       .row { transition: opacity var(--fade) ease-out; will-change: opacity; }
       #branch :is(.branch, .merge, .leader, .bdot) { transition: stroke var(--fade) ease-out; }
-      @media (prefers-reduced-motion: reduce) { .row, #branch * { transition: none; } }
+      .dot { transition: background-color var(--fade) ease-out, border-color var(--fade) ease-out; }
+      .l1 b { transition: color var(--fade) ease-out; }
+      :is(.btag, .rtag) { transition: color var(--fade) ease-out, border-color var(--fade) ease-out; }
+      @media (prefers-reduced-motion: reduce) { .row, .dot, .l1 b, .btag, .rtag, #branch * { transition: none; } }
       .focusing .row { opacity: .3; }
       .focusing .row.mate { opacity: .6; }
       .focusing .row.rel { opacity: 1; }
