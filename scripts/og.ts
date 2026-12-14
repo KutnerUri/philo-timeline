@@ -72,7 +72,7 @@ ws.onmessage = (e) => {
   if (m.id) calls.get(m.id)?.(m);
   else waiting.get(m.method)?.();
 };
-const send = (method: string, params = {}, orElse = (why: string) => fail(`${method}: ${why}`)) => new Promise<any>((res) => {
+const send = (method: string, params = {}, orElse: (why: string) => unknown = (why) => fail(`${method}: ${why}`)) => new Promise<any>((res) => {
   const id = ++nextId;
   calls.set(id, (m) => (m.error ? res(orElse(m.error.message)) : res(m.result)));
   ws.send(JSON.stringify({ id, method, params }));

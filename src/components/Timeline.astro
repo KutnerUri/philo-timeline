@@ -258,7 +258,7 @@ const data = {
       ))}
       {sorted.map((p) => (
         <i class="mdot" data-id={p.id} title={T.people[p.id].name}
-          style={`top:${pct(yOf(anchorOf(p)))}%;--mini-f:${miniCol.get(p.id)! / lastMiniLane}`}></i>
+          style={`top:${pct(yOf(anchorOf(p)))}%;--mini-f:${(miniCol.get(p.id) as number) / lastMiniLane}`}></i>
       ))}
       <div id="view"></div>
     </nav>

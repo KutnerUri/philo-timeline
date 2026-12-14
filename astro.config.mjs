@@ -17,7 +17,7 @@ export default defineConfig({
     sitemap({
       i18n: {
         defaultLocale: 'en',
-        locales: Object.fromEntries(LANGS.filter((l) => l.hreflang).map((l) => [l.code, l.hreflang])),
+        locales: Object.fromEntries(LANGS.flatMap((l) => (l.hreflang ? [[l.code, l.hreflang]] : []))),
       },
     }),
   ],
