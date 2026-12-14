@@ -2,7 +2,7 @@
 // The whole page, in one language. src/pages/ has one route per language.
 import { people, schools, followedBy, traditionOf, type School, type SchoolId } from '../data/philosophers';
 import { LANGS, available, translation, fill, fmtYear, fmtSpan, pathOf } from '../i18n';
-import { GOATCOUNTER_CODE } from 'astro:env/server';
+import Analytics from './Analytics.astro';
 import {
   sorted, rowY, spans, schoolHome, ticks, eraMarks,
   height, yOf, SVG_W, ROW_H, anchorOf, miniCol,
@@ -48,7 +48,6 @@ const chain = (id: SchoolId, next: (k: SchoolId) => SchoolId | undefined) => {
 // Search engines: the page as a WebSite, and every philosopher with their punchline,
 // paragraph and school, built from the same data as the page.
 const SITE = Astro.site!.origin; // SITE_URL in .env, e.g. https://philo.nefzen.dev
-const goatcounter = import.meta.env.PROD && GOATCOUNTER_CODE?.trim(); // GoatCounter, production builds only
 const url = `${SITE}${pathOf(lang)}`;
 const jsonLd = JSON.stringify({
   '@context': 'https://schema.org',
@@ -132,26 +131,14 @@ const data = {
     <meta name="twitter:description" content={ui.description} />
     <meta name="twitter:image" content={`${SITE}/og/${lang}.png`} />
     <script type="application/ld+json" set:html={jsonLd}></script>
-    <!-- Analytics: GoatCounter (no cookies), production builds only (GOATCOUNTER_CODE in .env).
-         Paths are prefixed with the hostname, since the account is shared with other sites. -->
     <script is:inline>
-      window.goatcounter = {
-        path: p => location.hostname + p
-      };
       // ?og: the page draws its own share image (scripts/og.ts screenshots it); not counted.
       if (new URLSearchParams(location.search).has('og')) {
         document.documentElement.classList.add('og');
-        window.goatcounter.no_onload = true;
+        window.goatcounter = { no_onload: true };
       }
     </script>
-    {goatcounter && (
-      <script
-        is:inline
-        data-goatcounter={`https://${goatcounter}.goatcounter.com/count`}
-        async
-        src="https://gc.zgo.at/count.js">
-      </script>
-    )}
+    <Analytics />
   </head>
   <body>
     <header>
