@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://philo.nefzen.dev/sitemap.xml

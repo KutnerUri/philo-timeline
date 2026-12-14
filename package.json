@@ -3,6 +3,7 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -10,6 +11,7 @@
     "og": "astro build && bun scripts/og.ts"
   },
   "dependencies": {
-    "astro": "^7.4.12"
+    "@astrojs/sitemap": "^3.7.7",
+    "astro": "^7.4.14"
   }
 }

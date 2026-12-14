@@ -2,6 +2,7 @@
 // The whole page, in one language. src/pages/ has one route per language.
 import { people, schools, followedBy, traditionOf, type School, type SchoolId } from '../data/philosophers';
 import { LANGS, available, translation, fill, fmtYear, fmtSpan, pathOf } from '../i18n';
+import { GOATCOUNTER_CODE } from 'astro:env/server';
 import {
   sorted, rowY, spans, schoolHome, ticks, eraMarks,
   height, yOf, SVG_W, ROW_H, anchorOf, miniCol,
@@ -46,7 +47,8 @@ const chain = (id: SchoolId, next: (k: SchoolId) => SchoolId | undefined) => {
 
 // Search engines: the page as a WebSite, and every philosopher with their punchline,
 // paragraph and school, built from the same data as the page.
-const SITE = 'https://philo.nefzen.dev';
+const SITE = Astro.site!.origin; // SITE_URL in .env, e.g. https://philo.nefzen.dev
+const goatcounter = import.meta.env.PROD && GOATCOUNTER_CODE?.trim(); // GoatCounter, production builds only
 const url = `${SITE}${pathOf(lang)}`;
 const jsonLd = JSON.stringify({
   '@context': 'https://schema.org',
@@ -106,6 +108,7 @@ const data = {
     <link rel="canonical" href={url} />
     {available.filter((l) => l.hreflang).map((l) => <link rel="alternate" hreflang={l.hreflang} href={`${SITE}${pathOf(l.code)}`} />)}
     <link rel="alternate" hreflang="x-default" href={`${SITE}/`} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -129,8 +132,8 @@ const data = {
     <meta name="twitter:description" content={ui.description} />
     <meta name="twitter:image" content={`${SITE}/og/${lang}.png`} />
     <script type="application/ld+json" set:html={jsonLd}></script>
-    <!-- Analytics: GoatCounter (no cookies). Paths are prefixed with the hostname, since the
-         account is shared with other sites. -->
+    <!-- Analytics: GoatCounter (no cookies), production builds only (GOATCOUNTER_CODE in .env).
+         Paths are prefixed with the hostname, since the account is shared with other sites. -->
     <script is:inline>
       window.goatcounter = {
         path: p => location.hostname + p
@@ -141,12 +144,14 @@ const data = {
         window.goatcounter.no_onload = true;
       }
     </script>
-    <script
-      is:inline
-      data-goatcounter="https://kutnerism.goatcounter.com/count"
-      async
-      src="https://gc.zgo.at/count.js">
-    </script>
+    {goatcounter && (
+      <script
+        is:inline
+        data-goatcounter={`https://${goatcounter}.goatcounter.com/count`}
+        async
+        src="https://gc.zgo.at/count.js">
+      </script>
+    )}
   </head>
   <body>
     <header>
@@ -229,7 +234,7 @@ const data = {
       <div class="text">
         <h1>{ui.titleA}<br /><em>{ui.titleB}</em></h1>
         <p>{ui.subtitle}</p>
-        <p class="url">philo.nefzen.dev</p>
+        <p class="url">{Astro.site!.host}</p>
       </div>
     </div>
     <div id="tools">
